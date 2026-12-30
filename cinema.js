@@ -63,7 +63,7 @@ void main(){vec3 c=texture2D(a,u).rgb;if(uB>.01)c+=texture2D(b,u).rgb*uB;c=curva
   return {
     M, medir(w, h) { W = Math.max(8, Math.floor(w)); H = Math.max(8, Math.floor(h)); ocl.medir(W, H); H1.setSize(W, H); H2.setSize(W, H); V1.setSize(W >> 1, H >> 1); V2.setSize(W >> 1, H >> 1); ref.setSize(Math.max(4, W * 0.45 | 0), Math.max(4, H * 0.45 | 0)); B.forEach((t, i) => t.setSize(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1)))); D.forEach((t, i) => t.setSize(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1)))); suave.uniforms.px.value.set(2 / W, 2 / H); foco.uniforms.px.value.set(1 / W, 1 / H); fim.uniforms.asp.value = W / H; },
     desenhar(cena, cam, cenaC, camC, fx, a) {
-      const cor = new THREE.Color(); render.getClearColor(cor); const al = render.getClearAlpha(); render.setClearColor(0, 0); render.shadowMap.needsUpdate = true;
+      const cor = new THREE.Color(); render.getClearColor(cor); const al = render.getClearAlpha(); render.setClearColor(0, 0);
       const rf = fx.reflexo && a.molhado > 0.02 && a.plano !== null; if (rf) refletir(cena, cam, a.plano); agua.uPl.value = rf ? 1 : 0;
       ocl.cenas(cena, cam, cenaC, camC); cam.updateWorldMatrix(true, false); g.cM.value.copy(cam.matrixWorld); if (fx.ao) ocl.calcular();
       g.sol.value.copy(a.sol); g.cS.value.copy(a.corSol); g.uD.value = a.densidade; vol.uniforms.cy.value = a.chao;

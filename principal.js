@@ -241,7 +241,7 @@ let L = 0, A = 0, incl = -0.09, desvio = -0.07;
 let cinema = null, oclusao = null; // criada só quando ligada
 function medir() {
   const r = tela.parentElement.getBoundingClientRect(); L = Math.max(1, r.width); A = Math.max(1, r.height); const asp = L / A;
-  render.setPixelRatio(Math.min(devicePixelRatio || 1, op.qualidade === 'alta' ? 2 : 1) * [1, 0.85, 0.7, 0.6][economia]); render.setSize(L, A, false);
+  render.setPixelRatio(Math.min(devicePixelRatio || 1, op.qualidade === 'alta' ? 1.5 : 1) * [1, 0.85, 0.7, 0.6][economia]); render.setSize(L, A, false);
   const h = Math.min(96, 58 + asp * 22) * Math.PI / 180, v = Math.min(82, Math.max(50, 2 * Math.atan(Math.tan(h / 2) / asp) * 180 / Math.PI));
   oclusao?.medir(L * render.getPixelRatio(), A * render.getPixelRatio()); cinema?.medir(L * render.getPixelRatio(), A * render.getPixelRatio());
   desvio = asp > 1.4 ? -0.1 : 0.0; for (const c of [camM, camC]) { c.aspect = asp; c.fov = v; c.updateProjectionMatrix(); } camF.cam.aspect = asp; camF.cam.fov = asp < 1 ? 72 : 55; camF.cam.updateProjectionMatrix();
@@ -280,11 +280,13 @@ function luzDoSol() { // a área com sombra acompanha o carro em passos de um te
 function semaforoPerto() { const a = chegada(carro.x - Math.sin(carro.ang) * 1.2, carro.z - Math.cos(carro.ang) * 1.2, carro.ang); if (!a?.n.luz || a.D > 55) return null; const d = DIR[a.k], e = dirDe(d); return { x: a.n.x + d[0] * 7 + e[0] * 3, z: a.n.z + d[1] * 7 + e[1] * 3, cor: { verde: 0x2fff86, amarelo: 0xffb21a, vermelho: 0xff3322 }[sinal(a.n, a.k % 2, trans.t)[0]] }; }
 let nq = 0;
 function desenhar() {
-  const cam = dentroDoCarro() ? camM : camF.cam, dtF = Math.min(0.1, Math.max(0, conta.tempo - tDes)); tDes = conta.tempo; renovarAmbiente(); luzDoSol(); if (op.fx.sombras) { if (nq % 45 === 0) marcarSombras(); render.shadowMap.needsUpdate = true; }
+  const cam = dentroDoCarro() ? camM : camF.cam, dtF = Math.min(0.1, Math.max(0, conta.tempo - tDes)); tDes = conta.tempo; renovarAmbiente(); luzDoSol(); if (op.fx.sombras && nq % 45 === 0) marcarSombras();
   agua.uM.value = amb.molhado; agua.uCh.value = amb.chuva; agua.uPl.value = 0; cab.limpar(conta.tempo, op.fx.particulas ? amb.chuva : 0); cam.updateWorldMatrix(true, false); posC.setFromMatrixPosition(cam.matrixWorld);
   if (op.fx.particulas) part.passo(dtF, posC, corP.set(1, 1, 1).lerp(mundo.hemi.color, 0.5).multiplyScalar(0.12 + 0.88 * amb.dia), A * render.getPixelRatio() * 1.1, conta.tempo, amb.chuva, velC.set(-Math.sin(carro.ang) * carro.v, 0, -Math.cos(carro.ang) * carro.v), chao);
   nq++; mundo.quadro(carro.x, carro.z, conta.tempo); luzes(trans.t, carro.x, carro.z, raioV()); trans.desenhar(trans.t); cena.updateMatrixWorld(); const dentro = dentroDoCarro();
-  if (dentro && (op.qualidade === 'alta' || nq % 2)) { const e = cab.espelhos[(op.qualidade === 'alta' ? nq : nq >> 1) % 3]; render.setRenderTarget(e.rt); render.clear(); render.render(cena, e.cam); render.setRenderTarget(null); }
+  const passoE = op.qualidade === 'alta' ? 2 : 3;
+  if (dentro && nq % passoE === 0) { const e = cab.espelhos[(nq / passoE) % 3]; render.setRenderTarget(e.rt); render.clear(); render.render(cena, e.cam); render.setRenderTarget(null); }
+  if (op.fx.sombras) render.shadowMap.needsUpdate = true; // uma vez por quadro; o espelho usa o mapa do quadro anterior
   if (cinema && emCinema()) {
     const n = amb.n, g = amb.poente, d = amb.dia, S = mundo.sol; agua.uPl.value = 0; carroG.updateWorldMatrix(true, true); amb.spot.getWorldPosition(farO); amb.spot.target.getWorldPosition(farD).sub(farO).normalize(); farD.y -= 0.03;
     gan.set(1.03 + 0.05 * g - 0.03 * n, 1 - 0.02 * g, 0.97 - 0.06 * g + 0.04 * n); som3.set(0.97 - 0.17 * n, 0.99 - 0.13 * n, 1.05 - 0.02 * n);
@@ -369,6 +371,16 @@ function relatorio() {
 function pausar(p, fim) { if (mapaAberto) abrirMapaG(false); listarTestes(); q('#tituloP').textContent = fim ? 'Relatório da aula' : 'Pausado'; if (p) { relatorio(); q('#pausa').scrollTop = 0; try { speechSynthesis.cancel(); } catch {} } pausado = p; raiz.classList.toggle('pausado', p); btnMenu = true; q('#pausa').hidden = !p; if (p) q('#resumo').textContent = `${conta.km.toFixed(1).replace('.', ',')} km rodados${conta.batidas ? `, ${conta.batidas} ${conta.batidas === 1 ? 'batida' : 'batidas'}` : ''}${automatico() || !conta.morreu ? '' : ` e motor morto ${conta.morreu} ${conta.morreu === 1 ? 'vez' : 'vezes'}`} nesta sessão.`; else document.activeElement?.blur(); }
 
 q('#ir').onclick = comecar; q('#sair').onclick = sair; q('#bPausa').onclick = () => pausar(true); q('#seguir').onclick = () => pausar(false); q('#recomecar').onclick = () => { pausar(false); voltar(); };
+// Limpar a sessão apaga infrações e contadores; opções, comandos e testes já feitos ficam. Pede um segundo toque.
+let tLimpar = 0;
+q('#limpar').onclick = e => {
+  const b = e.currentTarget, rotulo = () => { b.textContent = 'Limpar sessão'; tLimpar = 0; };
+  if (!tLimpar) { b.textContent = 'Toque de novo para limpar'; tLimpar = setTimeout(rotulo, 3500); return; }
+  clearTimeout(tLimpar); rotulo();
+  Object.assign(conta, { km: 0, morreu: 0, batidas: 0, multas: {}, imp: {}, reacoes: [] }); for (const id in ultimo) delete ultimo[id];
+  Object.assign(reta, { txt: '', cron: null, melhor: 0, trocas: 0, m: 0 }); missoes.escolher(missoes.i);
+  pausar(false); voltar(); placa('Sessão limpa', 'Infrações e contadores zerados. Comece de novo.');
+};
 document.querySelectorAll('[data-a]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); ent.usar(e.pointerType === 'mouse' && ent.tipo !== 'toque' ? ent.tipo : 'toque'); acao(b.dataset.a); painel(); }));
 q('#cambio').value = op.cambio; q('#sens').value = op.sens; q('#som').checked = op.som; q('#vol').value = op.vol; q('#voz').checked = op.voz; som.vol = op.vol; som.voz = op.voz;
 q('#vol').oninput = e => { op.vol = +e.target.value; som.volume(op.vol); som.sino(880, 0.12, 0.2); salvar(); }; q('#voz').onchange = e => { op.voz = e.target.checked; som.voz = op.voz; if (op.voz) som.falar('Voz do instrutor ligada'); else som.calar(); salvar(); };
