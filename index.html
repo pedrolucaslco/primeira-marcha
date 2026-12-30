@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Primeira Marcha</title>
+<meta name="description" content="Simulador de direção no navegador, visto de dentro do carro, de trás ou de cima, para treinar carro com câmbio manual ou automático em um bairro brasileiro low-poly. A pessoa liga o carro, controla embreagem, marchas, freio e volante pelo teclado, pela tela de toque ou por um controle, e um instrutor avisa os erros, com semáforos, placas, pedestres, trânsito intenso e motoristas imprudentes para treinar reação. Também: jogo de carro, auto escola, driving simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
+<style>
+:root{color-scheme:dark;--verde:#1b2128;--verde2:#12171c;--vidro:#0e1216b8;--linha:#ffffff26;--azul:#4aa8ff;--ok:#2fce74;--ink:#eef2f5;--fundo:#0e1216;--sup:#1a2027;--borda:#3a444e;--fraco:#aeb9c2;--amarelo:#ffb02e;--verm:#c22f22}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#0c0f12;color:var(--ink);font:16px/1.45 Overpass,system-ui,sans-serif;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--amarelo);outline-offset:2px}
+#cena{position:relative;flex:1;min-height:0}#tela{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* placas */
+.pl{background:var(--vidro);color:#fff;border:1px solid var(--linha);border-radius:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#topo{position:absolute;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:12px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+#colE{display:grid;gap:8px;width:min(310px,72%)}#aula,#mis{width:100%;padding:9px 14px 10px}#aula p{margin:0}#aulaN{font-size:13px;opacity:.9}#aulaT{font-weight:800;font-size:18px;line-height:1.2}#aulaC{font-size:15px;color:#ffd089}
+#aula>div{height:4px;background:#ffffff40;border-radius:9px;margin-top:7px;overflow:hidden}#aulaB{display:block;height:100%;background:var(--amarelo)}
+#bPausa,#bCam,#bMapa{pointer-events:auto;width:46px;height:46px;border-radius:50%;border:1px solid var(--linha);background:var(--vidro);color:#fff;font-weight:900}
+#cantoD{margin-left:auto;display:flex;gap:8px;flex:none}#bCam svg,#bMapa svg{display:block;margin:auto}
+#placa{position:absolute;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-14px);width:min(400px,88%);padding:10px 16px;opacity:0;pointer-events:none;transition:.18s;text-align:center}
+#placa.on{opacity:1;transform:translate(-50%,0)}#placa b{display:block;font-size:20px;line-height:1.2;font-weight:900}#placa span{font-size:15px;line-height:1.35;display:block}
+#placa{background:#0e1216e0}#placa.alerta{border-color:var(--amarelo);border-top-width:4px}#placa.alerta b{color:var(--amarelo)}
+#placa em{font-style:normal;font-weight:800;font-size:14px;display:block;margin-top:3px}#placa em:empty{display:none}
+#placa.infra{background:#fff;color:#1c1a10;border-color:var(--verm);border-width:3px}#placa.infra em{color:var(--verm)}
+#hud{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:16px;display:grid;justify-items:end;gap:10px;pointer-events:none;color:#fff;--g:196px;--c:38px}
+#ind{display:flex;gap:7px}.ind{position:relative;width:var(--c);height:var(--c);border-radius:50%;background:var(--vidro);border:1.5px solid var(--linha);display:grid;place-items:center;color:#ffffff8c}.ind svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ind.mal{background:#c8372c;border-color:#ff9d92;color:#fff}.ind.av{border-color:var(--amarelo);color:var(--amarelo)}.ind.ok{border-color:var(--ok);color:var(--ok)}.ind.st.on{background:var(--ok);border-color:#c9ffdf;color:#08210f}
+#base{display:flex;align-items:flex-end;gap:10px}.bars{display:grid;gap:7px}.anel{position:relative;width:42px;height:42px;display:grid;place-items:center;font-weight:800;font-size:14px;border-radius:50%;background:var(--vidro)}.anel svg{position:absolute;inset:0;transform:rotate(-90deg)}.anel circle{fill:none;stroke-width:4;stroke:#ffffff26}.anel .z{stroke:#ffb02e80}.anel .f{stroke:#fff}#hF.f{stroke:#ff6b5c}#hA.f{stroke:var(--ok)}
+#gauge{position:relative;width:var(--g);height:var(--g);border-radius:50%;background:radial-gradient(circle,#0b0e11d9 0 58%,#0e1216a6 100%);border:1px solid var(--linha)}#gauge>svg{position:absolute;inset:0;width:100%;height:100%}#gauge path{fill:none;stroke-width:7}#gauge .tr{stroke:#ffffff24}#gauge .vm{stroke:#c8372c}#rpm{stroke:#f4f6f7}#rpm.mal{stroke:#ff5a49}#ticks line{stroke:#ffffff80;stroke-width:1.6}#ticks text{fill:#ffffffb8;font:700 12px Overpass,sans-serif;text-anchor:middle;dominant-baseline:central}
+#gauge .v{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;line-height:1}#kmh{font-size:calc(var(--g)*.29);font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em}#gauge small{font-size:max(11px,calc(var(--g)*.065));color:#ffffffb8;font-weight:700}
+#mar{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);width:calc(var(--g)*.27);height:calc(var(--g)*.27);border-radius:50%;background:#0b0e11;border:2px solid var(--amarelo);display:grid;place-items:center;font-weight:900;font-size:calc(var(--g)*.15);line-height:1;padding-top:.12em}
+#mini{position:absolute;left:calc(18px + env(safe-area-inset-left));bottom:16px;width:186px;height:186px;padding:0;border:0;background:none;border-radius:50%;pointer-events:auto;cursor:pointer}#mini canvas{width:100%;height:100%;display:block;border-radius:50%;border:2px solid #ffffff59;box-shadow:0 0 0 4px #0e121699}
+#limite{position:absolute;right:-6px;top:4px;width:46px;height:46px;border-radius:50%;background:#fff;color:#14181d;border:5px solid var(--verm);font-weight:900;font-size:18px;line-height:39px;text-align:center}#limite.mal{background:var(--verm);color:#fff;border-color:#fff}#hora{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:#0b0e11;border:1px solid var(--linha);border-radius:99px;padding:3px 10px 1px;font-weight:800;font-size:13px;color:#fff;line-height:1.3}#hora:empty{display:none}
+#mis{padding:9px 14px 10px;position:relative}#mis p{margin:0;padding-right:34px}#misN{font-size:13px;color:#ffffffb8}#misT{font-weight:800;font-size:17px;line-height:1.2}#misD{font-size:14px;line-height:1.3;color:#ffffffd9}#misV{font-size:14px;font-weight:800;color:var(--amarelo);min-height:1.3em}#misV.mal{color:#ff9d92}#mis>div{height:3px;background:#ffffff2b;border-radius:9px;margin-top:5px;overflow:hidden}#misB{display:block;height:100%;width:0;background:var(--amarelo)}#misP{position:absolute;right:0;top:0;width:44px;height:44px;border:0;background:none;color:#fff;font-size:24px;pointer-events:auto}
+#mapaG{position:absolute;inset:0;background:#0c0f12;color:#fff;z-index:5}#mapaG canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#mapaG .cab{position:absolute;left:calc(14px + env(safe-area-inset-left));right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px;align-items:flex-start;pointer-events:none}#mapaG .cab>div{padding:9px 14px 7px;max-width:min(380px,56%)}#mapaG .cab b{display:block;font-size:18px;line-height:1.2}#mapaG .cab span{font-size:14px}#mapaG button{pointer-events:auto;min-width:46px;height:46px;border-radius:99px;border:1px solid var(--linha);background:#1b2128f0;color:#fff;font-weight:800;font-size:16px;padding:3px 16px 0}#mapaG .cab button{margin-left:auto}#mapaG .zo{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:end}#mapaG .zo .q{padding:0;font-size:24px}#leg{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 14px 6px;font-size:13px;max-width:calc(100% - 190px);pointer-events:none}#leg i{display:inline-block;width:18px;height:5px;border-radius:3px;margin-right:6px;vertical-align:middle}
+@media (max-width:760px){#cena:has(#placa.on) #colE{visibility:hidden}}
+body.pausado #toque{display:none!important}
+body:not(.jogo) :is(#topo,#hud,#mini,#placa,#toque,#mapaG){display:none!important}
+/* toque */
+#toque{display:none;touch-action:none}
+body[data-tipo=toque] #toque{display:block}
+#toque button,.pedal{border:1.5px solid #ffffff59;border-radius:12px;background:#151a1fd9;color:#fff;font-weight:800;font-size:15px;touch-action:none;padding:0;line-height:1.1}
+#toque button[aria-pressed=true]{background:#fff;color:var(--verde2)}#toque [data-a=freioMao][aria-pressed=true]{background:var(--verm);color:#fff}
+.pedal{position:relative;overflow:hidden;width:60px;height:128px;display:grid;place-items:end center;padding-bottom:8px;font-size:22px}.pedal i{position:absolute;inset:0 0 auto;background:#ffffff66;pointer-events:none}
+#pEmb::before{content:"";position:absolute;inset:32% 0 auto;height:36%;background:#ffc82e55;border-block:2px dashed var(--amarelo)}
+#roda{width:136px;height:136px;border-radius:50%;touch-action:none;filter:drop-shadow(0 2px 5px #0006)}
+.gr{display:grid;gap:5px}#marchas{grid-template-columns:repeat(4,44px);grid-auto-rows:44px}#marchas button{font-size:20px}#marchas [data-a=g0]{grid-row:span 2;grid-column:4;grid-row-start:1}
+#toque #sel button{font-size:21px}
+body[data-cambio=automatico] .sM,body:not([data-cambio=automatico]) .sA{display:none!important}
+#botE{grid-template-columns:repeat(3,58px);grid-auto-rows:44px}#toque #botE button{font-size:14px}
+#toque>*{position:absolute}
+@media (orientation:landscape){
+ body[data-tipo=toque] #mini{left:auto;right:calc(50% + 62px);bottom:12px;width:clamp(84px,12vw,104px);height:clamp(84px,12vw,104px)}body[data-tipo=toque] #hud{right:auto;left:calc(50% + 48px);transform:translateX(-50%);bottom:12px;--g:clamp(108px,31vh,128px);--c:30px;gap:6px;justify-items:center}body[data-tipo=toque] :is(.bars,#ticks text){display:none}body[data-tipo=toque] #limite{width:36px;height:36px;font-size:14px;border-width:4px;line-height:31px}
+ #zE{left:calc(12px + env(safe-area-inset-left));bottom:12px;display:flex;align-items:flex-end;gap:10px}#zD{right:calc(12px + env(safe-area-inset-right));bottom:12px;display:flex;gap:10px}
+ #marchas{right:calc(12px + env(safe-area-inset-right));top:68px;grid-template-columns:repeat(3,44px);grid-auto-rows:40px}#toque #marchas [data-a=g0]{grid-row:3;grid-column:1/-1}
+ #sel{right:calc(12px + env(safe-area-inset-right));top:68px;grid-template-columns:repeat(2,66px);grid-auto-rows:46px}
+ #botE{left:calc(12px + env(safe-area-inset-left));top:12px}
+ body[data-tipo=toque] #colE{margin-left:200px;width:min(290px,calc(100% - 370px))}body[data-tipo=toque] #aula:not([hidden])+#mis,body[data-tipo=toque] #misD{display:none}
+ body[data-tipo=toque] #placa{left:calc(212px + env(safe-area-inset-left));transform:none;width:min(340px,calc(100% - 400px))}
+ @media (max-height:460px){#topo{top:8px}#aula,#mis{padding:5px 12px}#misT{font-size:15px}#aulaT{font-size:16px}#aulaC{font-size:14px}#placa b{font-size:17px}#placa span{font-size:14px}.pedal{height:116px}#roda{width:122px;height:122px}#marchas{top:58px;grid-auto-rows:clamp(34px,10.5vh,40px)}#botE{top:8px}}
+}
+@media (orientation:portrait){
+ #placa{width:calc(100% - 28px);left:14px;top:calc(66px + env(safe-area-inset-top));transform:none!important}#aula:not([hidden])+#mis,#misD{display:none}#colE{width:min(300px,calc(100% - 166px))}#aulaT{font-size:16px}
+ body[data-tipo=toque] #toque{position:relative;flex:none;height:calc(296px + env(safe-area-inset-bottom));background:#0c0f12}
+ #zE{left:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;flex-direction:row-reverse}#zD{right:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px}
+ #roda{width:132px;height:132px}.pedal{width:56px;height:132px}#marchas{right:10px;top:14px;grid-template-columns:repeat(4,40px)}#sel{right:10px;top:14px;grid-template-columns:repeat(4,40px);grid-auto-rows:93px}#botE{left:10px;top:14px;grid-template-columns:repeat(3,56px);grid-auto-rows:39px}
+ #mini{left:12px;bottom:14px;width:116px;height:116px}#hud{bottom:12px;right:10px;--g:132px;--c:29px;gap:7px}#ind{gap:4px}body[data-tipo=toque] :is(.bars,#ticks text){display:none}
+}
+/* menus */
+.go{min-height:52px;padding:6px 28px 2px;border:0;border-radius:10px;background:var(--amarelo);color:#1c1a10;font-weight:900;font-size:19px}.go:hover{background:#ffc05a}
+.sec,.map{min-height:46px;padding:4px 18px 0;border:1.5px solid var(--borda);border-radius:10px;background:var(--sup);color:#fff;font-weight:700}.sec:hover,.map:hover{border-color:#8b98a3}.bt .sec{min-height:52px}
+.bt{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0}.mini{font-size:14px;margin:14px 0 0;color:var(--fraco)}
+#capa{position:absolute;inset:0;background:linear-gradient(90deg,#080b0ef2,#080b0ec4 38%,#080b0e00 72%);color:#fff}
+.ini{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:flex-start;padding:24px max(28px,6vw)}.ini>:first-child{margin-top:auto}.ini>:last-child{margin-bottom:auto}.ini #grade{margin-bottom:0}.ini .mini{max-width:480px}.ini:not(:has(.mini:not([hidden]))) #grade{margin-bottom:auto}
+.ini h1{font-size:clamp(40px,6.2vw,76px);line-height:.98;font-weight:900;letter-spacing:-.025em;margin-bottom:0}.sub{font-size:18px;margin:12px 0 34px;max-width:44ch;color:#d3dbe1}
+#grade{display:grid;grid-template-columns:1fr 1fr;width:min(560px,100%);column-gap:10px}
+#grade button{display:flex;gap:12px;align-items:center;text-align:left;min-height:74px;padding:8px 10px 6px 4px;border:0;border-radius:12px;background:none;color:#fff;line-height:1.2}#grade button:focus-visible{outline:0}#grade button.on{background:linear-gradient(90deg,#ffb02e2e,#ffb02e00)}
+#grade .n{flex:none;width:44px;text-align:center;font-weight:900;font-size:38px;line-height:1;color:#ffffff73;transition:color .15s}#grade .on .n{color:var(--amarelo)}#grade b{display:block;font-weight:800;font-size:21px}#grade small{display:block;font-size:14px;color:#c3ccd3;margin-top:2px}
+#trilho{grid-column:1/-1;position:relative;height:92px;margin:14px 0;pointer-events:none}#trilho i{position:absolute;background:#ffffff40;border-radius:9px}#trilho i:nth-child(1){left:calc(var(--x1,26px) - 4px);width:8px;height:100%}#trilho i:nth-child(2){left:calc(var(--x3,280px) - 4px);width:8px;height:100%}#trilho i:nth-child(3){left:var(--x1,26px);width:calc(var(--x3,280px) - var(--x1,26px));top:calc(50% - 4px);height:8px}
+#grade #bola{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:900;line-height:1;padding-top:4px;color:#1c1a10;background:radial-gradient(circle at 36% 28%,#ffd58a,var(--amarelo) 46%,#c97f0c);box-shadow:0 5px 14px #000a}
+.col{position:absolute;left:0;top:0;bottom:0;width:min(600px,100%);display:flex;flex-direction:column;background:#0e1216eb;color:var(--ink);border-right:1px solid var(--linha);padding-left:env(safe-area-inset-left)}
+.col header{display:flex;align-items:center;gap:6px;padding:16px 24px 8px 14px;flex:none}#pausa .col header{padding-left:24px}.col h2{margin:0;font-size:30px;font-weight:900;line-height:1.1;padding-top:4px}.volta{width:46px;height:46px;border:0;border-radius:50%;background:none;color:#fff;display:grid;place-items:center}.volta:hover{background:#ffffff1c}
+.rol{flex:1;overflow:auto;padding:6px 24px 24px;scroll-padding:20px}.col footer{flex:none;padding:12px 24px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--linha)}.col footer .go{width:100%}
+.col h3{margin:22px 0 6px;font-size:17px}.col p{margin:0}.col p.mini{margin-top:14px}
+#capa fieldset{border:0;padding:0;margin:0 0 14px}#capa legend{font-weight:700;padding:0;margin-bottom:5px;font-size:15px;color:var(--fraco)}#capa fieldset label{position:relative;cursor:pointer}#capa fieldset input{position:absolute;opacity:0;inset:0;margin:0}#capa input:focus-visible+span{outline:3px solid var(--amarelo);outline-offset:2px}
+.cartas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cartas label,.cartas span{display:block;height:100%}.cartas span{padding:11px 14px 9px;border:1.5px solid var(--borda);border-radius:12px;background:var(--sup);font-size:14px;line-height:1.3;color:var(--fraco)}.cartas b{display:block;font-size:18px;color:#fff;margin-bottom:2px}.cartas label:hover span{border-color:#8b98a3}.cartas input:checked+span{border-color:var(--amarelo);background:#2b2415;color:#e8dcc4}
+.seg>div{display:flex;background:var(--sup);border:1.5px solid var(--borda);border-radius:11px;padding:3px}.seg label{flex:1 1 auto}.seg span{display:grid;place-items:center;text-align:center;min-height:40px;padding:4px 8px 1px;border-radius:8px;font-weight:700;font-size:15px;line-height:1.1}.seg label:hover span{background:#ffffff12}.seg input:checked+span{background:#eef2f5;color:#14181d}
+#pausa,#config{position:absolute;inset:0;background:linear-gradient(90deg,#080b0ecc,#080b0e00 75%)}#cena:has(#config:not([hidden])) #capa,#cena:has(#config:not([hidden])) #pausa{visibility:hidden}#config{z-index:3}#pausa .col,#config .col{background:#0e1216f5}
+#abasC{display:flex;gap:2px;padding:0 18px;border-bottom:1px solid var(--linha);flex:none;overflow-x:auto}#abasC button{border:0;background:none;color:var(--fraco);font-weight:700;min-height:46px;padding:4px 12px 0;border-bottom:3px solid transparent;white-space:nowrap}#abasC [aria-selected=true]{color:#fff;border-color:var(--amarelo)}#abasC button:focus-visible{outline-offset:-3px}#config .rol{padding-top:4px}
+.ops>label,.ops details label,.duas label{display:grid;gap:4px;font-weight:600;font-size:16px;margin:0;padding:11px 0;border-bottom:1px solid #ffffff14}.ops small,.duas small{font-weight:400;font-size:14px;color:var(--fraco);display:block;line-height:1.35}
+.ops select,.bar2 select,.bar2 input{height:46px;border:1.5px solid var(--borda);border-radius:10px;background:var(--sup);padding:0 10px;font-size:16px;color:#fff}input[type=range]{accent-color:var(--amarelo);height:32px;width:100%;margin:0}
+@media (min-width:520px){.ops>label:not(.cx){grid-template-columns:1fr minmax(0,270px);align-items:center;column-gap:18px}.ops>label:not(.cx) small{grid-column:1/-1}}
+:is(.ops,.duas) .cx{grid-template-columns:24px 1fr!important;gap:12px;align-items:center;min-height:48px;cursor:pointer}.cx input{width:22px;height:22px;accent-color:var(--amarelo);margin:0}.ops summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:46px}.ops details{border-bottom:1px solid #ffffff14}.ops details[open]{padding-left:16px}#cheia{margin-top:16px}
+#setupAtual{margin:12px 0 8px!important}dl{margin:16px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:16px}dt{font-weight:800}dd{margin:0;color:#d3dbe1}
+.duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:0 26px}
+.tes{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:8px}.tes li{display:grid}.tes button{display:flex;flex-direction:column;justify-content:flex-start;min-height:48px;text-align:left;border:1.5px solid var(--borda);border-radius:11px;background:var(--sup);color:#fff;padding:9px 12px 6px 42px;position:relative;font-weight:700;line-height:1.25}.tes button:hover{border-color:#8b98a3}.tes small{display:block;font-weight:400;font-size:14px;color:var(--fraco);margin-top:2px}.tes button::before{content:'';position:absolute;left:13px;top:10px;width:18px;height:18px;border-radius:50%;border:2px solid #7d8a95}.tes .ok::before{background:var(--ok);border-color:var(--ok);box-shadow:inset 0 0 0 3px var(--sup)}.tes [aria-pressed=true]{border-color:var(--amarelo);background:#2b2415}
+#rel,#imp{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px 22px;font-size:15px;line-height:1.35}:is(#rel,#imp) :is(b,i,span){display:block}:is(#rel,#imp) span{color:var(--fraco)}:is(#rel,#imp) i{font-style:normal;font-weight:700;color:#ff9d92;font-size:14px}
+/* mapear comandos */
+.h{display:grid;grid-template-columns:repeat(3,58px);gap:4px;margin:2px 0 6px;text-align:center}.h>span{background:var(--sup);border-radius:7px;padding:5px 0 3px;font-weight:700}.h .n{grid-column:1/-1}.h kbd{font:900 17px Overpass,sans-serif;color:var(--amarelo);margin-right:5px}
+#mapa{position:absolute;inset:0;z-index:4;background:var(--fundo);color:var(--ink);overflow:auto;padding:18px max(18px,calc((100% - 1080px)/2));user-select:none}
+#mapa header{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-18px;background:var(--fundo);padding:12px 0 10px;z-index:2}#mapa h2{margin:0;font-size:28px;font-weight:900;line-height:1.1}#mapa h3{margin:20px 0 4px;font-size:18px;color:var(--amarelo)}
+#mapa p{margin:8px 0}#mapaMsg{min-height:1.45em;font-weight:800;color:var(--amarelo)}.bar2{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.bar2 label,#codigoC label{display:grid;gap:3px;font-weight:600;font-size:15px}.bar2 select,.bar2 input{width:220px}
+#codigo{width:100%;border:1.5px solid var(--borda);border-radius:8px;background:var(--sup);color:#fff;font:14px/1.4 monospace;padding:8px;user-select:text;-webkit-user-select:text;margin-bottom:8px}
+.abas{display:flex;gap:8px;margin-top:14px}.abas button{flex:1;max-width:260px;min-height:46px;border:1.5px solid var(--borda);border-radius:10px;background:var(--sup);color:#fff;font-weight:800;padding-top:4px}.abas [aria-pressed=true]{background:#eef2f5;color:#14181d}
+#mapaL{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:0 34px;padding-bottom:30px}
+.lin{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 8px;border-bottom:1px solid #ffffff1f;min-height:58px}.lin>span{flex:1 1 150px;font-weight:600;line-height:1.25}.lin .pct{font-weight:700}.lin small{display:block;font-weight:400;font-size:13px;color:var(--fraco)}.lin>i{position:absolute;left:0;bottom:-1px;height:4px;width:0;background:var(--amarelo)}.lin.on{background:#3a2f12}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.chip{display:inline-flex;border:1.5px solid #5b6873;border-radius:8px;overflow:hidden}.chip button{border:0;background:#2a323b;color:#fff;min-height:40px;padding:3px 10px 0;font-weight:800}.chip button+button{background:var(--sup);min-width:36px;padding:0;font-size:20px}.mais{min-height:44px;min-width:44px;border:1.5px dashed #7d8a95;border-radius:8px;background:none;color:#fff;font-weight:700;padding:3px 10px 0}
+#capt{position:fixed;inset:0;background:#080b0ee0;display:grid;place-items:center;padding:20px;z-index:5}#capt>div{background:var(--amarelo);color:#1c1a10;border-radius:14px;padding:24px;width:min(420px,100%);text-align:center}#capt p{font-size:19px;font-weight:600}
+body:not([data-tipo=teclado]) .kT,body:not([data-tipo=toque]) .kQ,body:not([data-tipo=controle]) .kC{display:none}
+@media (orientation:portrait) and (max-width:760px){#capa{background:linear-gradient(0deg,#080b0ef5 30%,#080b0eb0 62%,#080b0e00 88%)}.ini{padding:20px 20px calc(28px + env(safe-area-inset-bottom))}.ini:not(:has(.mini:not([hidden]))) #grade,.ini>:last-child{margin-bottom:0!important}.sub{font-size:16px;margin:8px 0 20px}#trilho{height:76px;margin:10px 0}#grade{column-gap:4px}#grade button{gap:6px;padding-right:2px}#grade .n{width:36px;font-size:32px}#grade b{font-size:18px}#grade small{font-size:13px}.col{border:0}}
+@media (max-width:480px){.col h2{font-size:25px}.rol{padding-inline:16px}.col header{padding-right:16px;padding-left:8px}#pausa .col header{padding-left:16px}.col footer{padding-inline:16px}.cartas span{padding:9px 10px 7px;font-size:13px}.cartas b{font-size:16px}.seg span{font-size:14px;padding-inline:5px}#abasC{padding:0 6px}#abasC button{padding-inline:9px;font-size:15px}.bt>*{flex:1 1 44%}}
+@media (max-height:460px){.ini{padding-block:12px}.ini h1{font-size:38px}.sub{margin:5px 0 12px;font-size:15px}#trilho{height:62px;margin:6px 0}#grade button{min-height:60px;padding-block:3px}#grade small{font-size:13px}#trilho{margin:12px 0 8px}#grade #bola{width:36px;height:36px;left:-18px;top:-18px;font-size:18px}.col header{padding-block:6px 2px}.col h2{font-size:24px}.col footer{padding-block:8px}.go{min-height:46px}}
+@media (orientation:landscape) and (max-width:720px){body[data-tipo=toque] #mini{width:64px;height:64px;right:calc(50% + 62px)}body[data-tipo=toque] #limite{width:28px;height:28px;font-size:12px;line-height:24px;border-width:3px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="cena">
+  <canvas id="tela" aria-label="Vista do jogo"></canvas>
+  <div id="topo">
+    <div id="colE"><div id="aula" class="pl"><p id="aulaN"></p><p id="aulaT"></p><p id="aulaC"></p><div><i id="aulaB"></i></div></div><div id="mis" class="pl"><p id="misN"></p><p id="misT"></p><p id="misD"></p><p id="misV"></p><div><i id="misB"></i></div><button id="misP" aria-label="Pular para o próximo teste">›</button></div></div>
+    <div id="cantoD"><button id="bMapa" data-a="mapa" aria-label="Abrir o mapa completo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2.5 6 2.5 6-2.5v14.500l-6 2.5-6-2.5-6 2.5zM9 3.500v14.500M15 6v14.500"/></svg></button><button id="bCam" data-a="camera" aria-label="Trocar câmera"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button id="bPausa" aria-label="Pausar">II</button></div>
+  </div>
+  <div id="placa" class="pl" role="status"><b></b><span></span><em></em></div>
+  <button id="mini" type="button" aria-label="Minimapa. Abrir o mapa completo"><canvas></canvas><span id="limite">40</span><span id="hora"></span></button>
+  <div id="hud">
+    <div id="ind"><div class="ind st" id="se" title="Seta à esquerda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5l-7 7 7 7v-4h10V9H10z"/></svg></div><div class="ind" id="iC" title="Cinto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.600"/><path d="M5 21l1.500-9.500h11L19 21M17.500 5.500L7 20"/></svg></div><div class="ind" id="iF" title="Freio de mão"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><path d="M3.800 6.500a10 10 0 0 0 0 11M20.200 6.500a10 10 0 0 1 0 11M12 8.500v4M12 15.300v.1"/></svg></div><div class="ind" id="iM" title="Motor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v7M3 12.500h3M6 9h3l2-2h4v2h3v3h3v5h-3v2h-8l-2-2H6zM10 4.500h6M13 4.500V7"/></svg></div><div class="ind" id="iL" title="Farol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5c5 0 8 3 8 7s-3 7-8 7c-1.500-4.500-1.500-9.500 0-14zM9 7L3 8.500M8.500 12H3M9 17l-6 1.500"/></svg></div><div class="ind st" id="sd" title="Seta à direita"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l7 7-7 7v-4H4V9h10z"/></svg></div></div>
+    <div id="base"><div class="bars"><div class="sM"><div class="anel"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="18"/><circle class="z" cx="21" cy="21" r="18" pathLength="100" stroke-dasharray="0 32 36 32"/><circle class="f" id="hE" cx="21" cy="21" r="18" pathLength="100" stroke-dasharray="0 100"/></svg>E</div></div><div class="anel"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="18"/><circle class="f" id="hF" cx="21" cy="21" r="18" pathLength="100" stroke-dasharray="0 100"/></svg>F</div><div class="anel"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="18"/><circle class="f" id="hA" cx="21" cy="21" r="18" pathLength="100" stroke-dasharray="0 100"/></svg>A</div></div>
+    <div id="gauge"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="tr" pathLength="100" d="M37.800 162.200A88 88 0 1 1 162.200 162.200"/><path class="vm" pathLength="100" stroke-dasharray="0 85.700 14.300" d="M37.800 162.200A88 88 0 1 1 162.200 162.200"/><path id="rpm" pathLength="100" stroke-dasharray="0 100" d="M37.800 162.200A88 88 0 1 1 162.200 162.200"/><g id="ticks"></g></svg><div class="v"><b id="kmh">0</b><small>km/h</small></div><div id="mar">N</div></div></div>
+  </div>
+  <div id="mapaG" hidden><canvas aria-label="Mapa completo do bairro"></canvas><div class="cab"><div class="pl"><b id="mgT">Mapa do bairro</b><span id="mgD"></span></div><button id="mgX" type="button">Fechar</button></div><div id="leg" class="pl"><span><i style="background:#a9b4bd"></i>Avenida, 60 km/h</span><span><i style="background:#5b6670"></i>Rua, 40 km/h</span><span><i style="background:#ffb02e"></i>Teste atual</span><span><i style="background:#4aa8ff"></i>Você e a rota</span></div><div class="zo"><button class="q" id="mgM" type="button" aria-label="Aproximar">+</button><button class="q" id="mgN" type="button" aria-label="Afastar">−</button><button id="mgC" type="button">Onde estou</button><button id="mgL" type="button" hidden>Limpar rota</button></div></div>
+  <div id="capa" data-tela="inicio">
+    <div class="ini" data-t="inicio">
+      <h1>Primeira Marcha</h1>
+      <p class="sub">Simulador de carro e trânsito para treinar antes da rua.</p>
+      <nav id="grade" aria-label="Menu inicial">
+        <button type="button" data-ir="jogar"><span class="n" aria-hidden="true">1</span><span><b>Iniciar jogo</b><small id="resumoJ"></small></span></button>
+        <button type="button" data-config="comandos"><span class="n" aria-hidden="true">3</span><span><b>Comandos</b><small>Teclas, toque e controle</small></span></button>
+        <div id="trilho" aria-hidden="true"><i></i><i></i><i></i><b id="bola">1</b></div>
+        <button type="button" data-ir="testes"><span class="n" aria-hidden="true">2</span><span><b>Testes de direção</b><small id="resumoT"></small></span></button>
+        <button type="button" data-config="dirigir"><span class="n" aria-hidden="true">4</span><span><b>Configurações</b><small>Gráficos, som e direção</small></span></button>
+      </nav>
+      <p class="mini" id="temControle" hidden>Controle conectado. Direcional escolhe, A confirma, B volta.</p>
+      <p class="mini" id="semControle" hidden>Esta tela bloqueia o acesso ao controle. Abra o link direto no navegador para usá-lo.</p>
+    </div>
+    <section class="col" data-t="jogar" hidden>
+      <header><button class="volta" type="button" data-ir="inicio" aria-label="Voltar ao menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Iniciar jogo</h2></header>
+      <div class="rol">
+        <fieldset class="cartas"><legend>O que treinar</legend><label><input type="radio" name="tre" value="patio"><span><b>Primeira saída</b>Pátio vazio, com o instrutor passo a passo</span></label><label><input type="radio" name="tre" value="cruz"><span><b>Cruzamentos</b>PARE, semáforo e preferência, com instrutor</span></label><label><input type="radio" name="tre" value="reta"><span><b>Reta de 80</b>Pista livre para treinar a troca de marchas</span></label><label><input type="radio" name="tre" value="livre"><span><b>Direção livre</b>O bairro inteiro, com trânsito e testes</span></label></fieldset>
+        <fieldset class="seg"><legend>Câmbio</legend><div><label><input type="radio" name="cap" value="manual"><span>Manual</span></label><label><input type="radio" name="cap" value="assistida"><span>Sem embreagem</span></label><label><input type="radio" name="cap" value="automatico"><span>Automático</span></label></div></fieldset>
+        <fieldset class="seg"><legend>Horário</legend><div><label><input type="radio" name="hor" value="dia"><span>Dia</span></label><label><input type="radio" name="hor" value="tarde"><span>Entardecer</span></label><label><input type="radio" name="hor" value="noite"><span>Noite</span></label><label><input type="radio" name="hor" value="ciclo"><span>Dia em 5 min</span></label></div></fieldset>
+        <fieldset class="seg"><legend>Tempo</legend><div><label><input type="radio" name="cli" value="seco"><span>Seco</span></label><label><input type="radio" name="cli" value="molhado"><span>Pista molhada</span></label><label><input type="radio" name="cli" value="chuva"><span>Chuva</span></label></div></fieldset>
+        <fieldset class="seg"><legend>Trânsito</legend><div><label><input type="radio" name="tra" value="0"><span>Vazio</span></label><label><input type="radio" name="tra" value="12"><span>Leve</span></label><label><input type="radio" name="tra" value="24"><span>Normal</span></label><label><input type="radio" name="tra" value="40"><span>Intenso</span></label><label><input type="radio" name="tra" value="60"><span>Pico</span></label></div></fieldset>
+        <p class="mini kT" id="capaT"></p><p class="mini kQ">No celular, jogue de preferência deitado.</p>
+      </div>
+      <footer><button class="go" id="ir" type="button" hidden>Entrar no carro</button><span id="carregando">Montando o bairro…</span></footer>
+    </section>
+    <section class="col" data-t="testes" hidden>
+      <header><button class="volta" type="button" data-ir="inicio" aria-label="Voltar ao menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="tesM"></h2></header>
+      <div class="rol"><ol id="tesL" class="tes"></ol></div>
+      <footer><button class="go" id="irT" type="button">Fazer este teste</button></footer>
+    </section>
+  </div>
+  <div id="pausa" hidden><div class="col">
+    <header><h2 id="tituloP">Pausado</h2></header>
+    <div class="rol">
+      <p id="resumo"></p>
+      <div class="bt"><button class="go" id="seguir" type="button">Continuar</button><button class="sec" id="recomecar" type="button">Recomeçar a aula</button><button class="sec" type="button" data-config="dirigir">Configurações</button><button class="sec" id="sair" type="button">Menu inicial</button></div>
+      <h3 id="relT"></h3><p id="cruzOk"></p><ul id="rel"></ul><h3 id="impT" hidden>Imprevistos</h3><ul id="imp"></ul>
+      <h3 id="tesT">Testes de direção</h3><ol id="tes" class="tes"></ol>
+    </div>
+  </div></div>
+  <div id="config" hidden><div class="col">
+    <header><button class="volta" id="fecharC" type="button" aria-label="Fechar configurações"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Configurações</h2></header>
+    <div id="abasC" role="tablist"><button type="button" role="tab" data-c="dirigir">Direção</button><button type="button" role="tab" data-c="graficos">Gráficos</button><button type="button" role="tab" data-c="tela">Tela e som</button><button type="button" role="tab" data-c="comandos">Comandos</button></div>
+    <div class="rol">
+      <div data-p="dirigir" class="ops"><label>Aula (trocar volta ao início)<select id="treino"><option value="patio">Primeira saída, no pátio</option><option value="cruz">Cruzamentos, com instrutor</option><option value="reta">Reta de 80 km/h, trocas de marcha</option><option value="livre">Direção livre</option></select></label><label>Câmbio (trocar volta ao início)<select id="cambio"><option value="manual">Manual completo</option><option value="assistida">Manual com embreagem automática</option><option value="automatico">Automático (P R N D)</option></select></label><label>Trânsito<select id="transito"><option value="0">Sem carros</option><option value="12">Leve</option><option value="24">Normal</option><option value="40">Intenso</option><option value="60">Hora do pico</option></select></label><label>Imprevistos no trânsito<select id="perigos"><option value="0">Nenhum, todos dirigem bem</option><option value="1">De vez em quando</option><option value="2">Com frequência</option></select></label><label>Horário<select id="horario"><option value="dia">Dia</option><option value="tarde">Entardecer</option><option value="noite">Noite</option><option value="ciclo">Dia completo em 5 minutos</option></select></label><label>Tempo<select id="clima"><option value="seco">Seco</option><option value="molhado">Pista molhada</option><option value="chuva">Chuva</option></select></label><label>Sensibilidade do volante<input type="range" id="sens" min="0.6" max="1.5" step="0.1"></label></div>
+      <div data-p="graficos" class="ops" hidden><label>Efeitos de cinema<select id="fxP"><option value="0">Desligados</option><option value="1">Equilibrados</option><option value="2">Completos</option><option value="x" hidden>Escolha própria</option></select></label><details><summary>Escolher efeito por efeito</summary>
+      <label class="cx"><input type="checkbox" data-fx="pbr"><span>Materiais físicos<small>Mapas de normais e rugosidade, relevo (bump) e ruído procedural</small></span></label>
+      <label class="cx"><input type="checkbox" data-fx="sombras"><span>Sombras suaves<small>Do sol e da lua, com penumbra que abre com a distância</small></span></label>
+      <label class="cx"><input type="checkbox" data-fx="reflexo"><span>Reflexo na pista<small>Reflexo planar e refração nas poças. Aparece com a pista molhada</small></span></label>
+      <label class="cx"><input type="checkbox" data-fx="volume"><span>Luz volumétrica<small>Fachos no ar e dispersão da luz na atmosfera</small></span></label>
+      <label class="cx"><input type="checkbox" data-fx="particulas"><span>Partículas<small>Fumaça, água, faíscas, folhas, chuva e gotas no vidro</small></span></label>
+      <label class="cx"><input type="checkbox" data-fx="foco"><span>Profundidade de campo<small>Desfoca de leve o que está longe</small></span></label>
+      <label class="cx"><input type="checkbox" data-fx="borrao"><span>Borrão de movimento<small>Cresce com a velocidade</small></span></label>
+      <label class="cx"><input type="checkbox" data-fx="brilho"><span>Brilho (bloom)<small>Halo em luzes fortes</small></span></label>
+      <label class="cx"><input type="checkbox" data-fx="cor"><span>Gradação de cor<small>Contraste e tons conforme a hora</small></span></label>
+      </details><label>Luz ambiente<input type="range" id="luzA" min="0" max="100" step="5"><small>Mais baixa: só o sol, a lua e os objetos acesos iluminam</small></label><label>Detalhe do bairro, de low a high poly<input type="range" id="poly" min="0" max="4" step="1"><small id="polyT"></small></label><label>Alcance da visão<input type="range" id="alcance" min="100" max="500" step="20"><small id="alcanceT"></small></label><label>Resolução e espelhos<select id="qual"><option value="alta">Alta</option><option value="leve">Leve, para celular lento</option></select></label><label class="cx"><input type="checkbox" id="carrohp"><span>Carro em high poly, por fora e por dentro<small>Curvas, pintura com reflexo e cabine detalhada</small></span></label><label class="cx"><input type="checkbox" id="ao"><span>Oclusão de ambiente<small>Sombra nos cantos e sob os carros. É a mais pesada</small></span></label><label class="cx"><input type="checkbox" id="ruido"><span>Textura procedural<small>Asfalto, paredes, grama, nuvens e cabine</small></span></label><label class="cx"><input type="checkbox" id="auto"><span>Ajuste automático de desempenho<small>Baixa a resolução e o alcance se o jogo ficar lento</small></span></label></div>
+      <div data-p="tela" class="ops" hidden><label>Câmera<select id="cam"><option value="dentro">Dentro do carro</option><option value="atras">Atrás do carro</option><option value="cima">De cima</option></select></label><label class="cx"><input type="checkbox" id="mapaOn">Minimapa</label><label class="cx"><input type="checkbox" id="misOn">Testes de direção na tela</label><label>Volume<input type="range" id="vol" min="0.1" max="1" step="0.05"></label><label class="cx"><input type="checkbox" id="som">Som</label><label class="cx"><input type="checkbox" id="voz">Voz do instrutor</label><button class="sec" id="cheia" type="button">Tela cheia</button></div>
+      <div data-p="comandos" hidden><p id="setupAtual" style="margin:0 0 6px;font-weight:600"></p><button class="map" id="abrirMapa" type="button">Mapear comandos</button>
+      <dl class="kT" id="dlT"></dl>
+      <dl class="kQ"><dt><span class="sM">E </span>F A</dt><dd>Toque e deslize para baixo para pisar mais, para cima para aliviar</dd><dt>Volante</dt><dd>Gire com o dedo</dd><dt class="sA">P R N D</dt><dd class="sA">Toque com o freio pisado</dd><dt class="sM">Marchas</dt><dd class="sM">Mesma posição da alavanca real</dd><dt>Olhar</dt><dd>Arraste a paisagem para os lados</dd></dl>
+      <dl class="kC" id="dlC"></dl></div>
+    </div>
+  </div></div>
+  <div id="mapa" hidden><div>
+    <header><h2>Mapear comandos</h2><button class="go" id="fecharMapa" type="button">Pronto</button></header>
+    <div class="bar2"><label>Setup<select id="setup"></select></label><label id="nomeL">Nome<input id="setupNome" maxlength="30" autocomplete="off"></label><button class="map" id="duplicar" type="button">Duplicar</button><button class="map" id="apagar" type="button">Apagar</button><button class="map" id="zerar" type="button">Zerar tudo</button><button class="map" id="codigoB" type="button">Copiar ou importar</button></div>
+    <p id="setupInfo"></p>
+    <div id="codigoC" hidden><label>Código do setup<textarea id="codigo" rows="3" spellcheck="false"></textarea></label><button class="map" id="copiar" type="button">Copiar este setup</button> <button class="map" id="importar" type="button">Importar o código colado</button></div>
+    <div class="abas"><button data-aba="teclado" type="button">Teclado</button><button data-aba="controle" type="button">Controle ou volante</button></div>
+    <p id="padInfo"></p><p id="mapaMsg" role="status"></p>
+    <button class="map" id="sequencia" type="button">Mapear em sequência</button>
+    <div id="soPad">
+      <div class="duas"><label>Zona morta do volante<input type="range" id="zona" min="0" max="0.4" step="0.01"></label><label>Suavidade perto do centro<input type="range" id="curva" min="1" max="3" step="0.1"></label>
+      <label>Suavidade do acelerador e do freio<input type="range" id="pedal" min="1" max="3" step="0.1"></label>
+      <label class="cx"><input type="checkbox" id="limVol">Limitar o volante em velocidade (bom para analógico)</label><label class="cx"><input type="checkbox" id="hreal">Câmbio H de verdade: soltar a marcha vai ao neutro</label></div></div>
+    <div id="mapaL"></div>
+    <div id="capt" hidden><div><h2 id="captT"></h2><p id="captD"></p><button class="map" id="pular" type="button">Pular</button> <button class="map" id="cancelar" type="button">Cancelar</button></div></div>
+  </div></div>
+</div>
+<div id="toque">
+  <div id="botE" class="gr"><button data-a="cinto">Cinto</button><button data-a="ligar">Ligar</button><button data-a="freioMao">Freio de mão</button><button data-a="setaE" aria-label="Seta para a esquerda">◀</button><button id="buz">Buzina</button><button data-a="setaD" aria-label="Seta para a direita">▶</button><button data-a="farol">Farol</button></div>
+  <div id="sel" class="gr sA"><button data-a="sel-P">P</button><button data-a="sel-R">R</button><button data-a="sel-N">N</button><button data-a="sel-D">D</button></div>
+  <div id="marchas" class="gr sM"><button data-a="g1">1</button><button data-a="g3">3</button><button data-a="g5">5</button><button data-a="g0">N</button><button data-a="g2">2</button><button data-a="g4">4</button><button data-a="g-1">R</button></div>
+  <div id="zE"><svg id="roda" viewBox="-70 -70 140 140" aria-label="Volante"><circle r="66" fill="#0003"/><circle r="58" fill="none" stroke="#fff" stroke-width="15"/><circle r="58" fill="none" stroke="#14181d" stroke-width="10"/><path d="M-53 0H53M0 0V53" stroke="#fff" stroke-width="16"/><path d="M-53 0H53M0 0V53" stroke="#14181d" stroke-width="11"/><circle r="19" fill="#14181d" stroke="#fff" stroke-width="3"/><path d="M-1.500-63H1.500V-53H-1.500z" fill="#c9a263"/></svg><div class="pedal sM" id="pEmb"><i></i>E</div></div>
+  <div id="zD"><div class="pedal" id="pFre"><i></i>F</div><div class="pedal" id="pAce"><i></i>A</div></div>
+</div>
+<script type="module" src="./principal.js"></script>
+</body>
+</html>
